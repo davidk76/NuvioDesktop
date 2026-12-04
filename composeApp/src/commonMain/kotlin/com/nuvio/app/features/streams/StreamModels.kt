@@ -51,6 +51,11 @@ data class StreamItem(
     val usenetSeason: Int? = null,
     val usenetEpisode: Int? = null,
 ) {
+    val sourceIndexer: String?
+        get() = clientResolve?.stream?.raw?.indexer
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+
     val streamLabel: String
         get() = name?.takeIf { it.isNotBlank() } ?: "Stream"
 
@@ -346,6 +351,7 @@ data class StreamsUiState(
     val groups: List<AddonStreamGroup> = emptyList(),
     val activeAddonIds: Set<String> = emptySet(),
     val selectedFilter: String? = null,
+    val selectedIndexer: String? = null,
     val isAnyLoading: Boolean = false,
     val emptyStateReason: StreamsEmptyStateReason? = null,
     val autoPlayStream: StreamItem? = null,
@@ -354,9 +360,33 @@ data class StreamsUiState(
     val showDirectAutoPlayOverlay: Boolean = false,
     val overlayMessage: String? = null,
 ) {
+    val availableIndexers: List<String>
+        get() = groups.asSequence()
+            .flatMap { it.streams.asSequence() }
+            .mapNotNull { it.sourceIndexer }
+            .distinctBy { it.lowercase() }
+            .sortedBy { it.lowercase() }
+            .toList()
+
     val filteredGroups: List<AddonStreamGroup>
-        get() = if (selectedFilter == null) groups
+        get() {
+            val addonFilteredGroups = if (selectedFilter == null) groups
                 else groups.filter { it.addonId == selectedFilter }
+
+            val indexer = selectedIndexer?.takeIf { it.isNotBlank() }
+                ?: return addonFilteredGroups
+
+            return addonFilteredGroups.mapNotNull { group ->
+                val matchingStreams = group.streams.filter {
+                    it.sourceIndexer.equals(indexer, ignoreCase = true)
+                }
+                if (matchingStreams.isNotEmpty() || group.isLoading) {
+                    group.copy(streams = matchingStreams)
+                } else {
+                    null
+                }
+            }
+        }
 
     val allStreams: List<StreamItem>
         get() = filteredGroups.flatMap { it.streams }
