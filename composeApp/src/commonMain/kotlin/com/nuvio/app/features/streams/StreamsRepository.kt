@@ -553,6 +553,10 @@ object StreamsRepository {
         _uiState.update { it.copy(selectedFilter = addonId) }
     }
 
+    fun selectIndexer(indexer: String?) {
+        _uiState.update { it.copy(selectedIndexer = indexer) }
+    }
+
     fun consumeAutoPlay() {
         activeRequestKey = null
         _uiState.update {
