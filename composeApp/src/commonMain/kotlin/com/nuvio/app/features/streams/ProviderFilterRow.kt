@@ -24,6 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,6 +58,8 @@ internal fun ProviderFilterRow(
     groups: List<AddonStreamGroup>,
     selectedFilter: String?,
     onFilterSelected: (String?) -> Unit,
+    selectedIndexer: String?,
+    onIndexerSelected: (String?) -> Unit,
     onRefresh: (() -> Unit)? = null,
     isRefreshing: Boolean = groups.any { it.isLoading },
     modifier: Modifier = Modifier,
@@ -73,12 +77,26 @@ internal fun ProviderFilterRow(
     },
 ) {
     val addonGroups = groups.filter { it.streams.isNotEmpty() || it.isLoading }
+    val indexers = groups.asSequence()
+        .flatMap { it.streams.asSequence() }
+        .mapNotNull { it.sourceIndexer }
+        .distinctBy { it.lowercase() }
+        .sortedBy { it.lowercase() }
+        .toList()
+
+    var indexerMenuExpanded by remember { mutableStateOf(false) }
+
     LaunchedEffect(addonGroups, selectedFilter) {
         if (selectedFilter != null && addonGroups.none { it.addonId == selectedFilter }) {
             onFilterSelected(null)
         }
     }
-    if (addonGroups.isEmpty() && onRefresh == null) return
+    LaunchedEffect(indexers, selectedIndexer) {
+        if (selectedIndexer != null && indexers.none { it.equals(selectedIndexer, ignoreCase = true) }) {
+            onIndexerSelected(null)
+        }
+    }
+    if (addonGroups.isEmpty() && indexers.isEmpty() && onRefresh == null) return
 
     val scrollState = rememberScrollState()
     Row(
@@ -95,6 +113,36 @@ internal fun ProviderFilterRow(
         filterChip(null, selectedFilter == null) { onFilterSelected(null) }
         addonGroups.forEach { group ->
             filterChip(group, selectedFilter == group.addonId) { onFilterSelected(group.addonId) }
+        }
+        if (indexers.isNotEmpty()) {
+            Box {
+                FilterChip(
+                    label = selectedIndexer?.let { "Indexeur : $it" } ?: "Indexeur : Tous",
+                    isSelected = selectedIndexer != null,
+                    onClick = { indexerMenuExpanded = true },
+                )
+                DropdownMenu(
+                    expanded = indexerMenuExpanded,
+                    onDismissRequest = { indexerMenuExpanded = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Tous les indexeurs") },
+                        onClick = {
+                            onIndexerSelected(null)
+                            indexerMenuExpanded = false
+                        },
+                    )
+                    indexers.forEach { indexer ->
+                        DropdownMenuItem(
+                            text = { Text(indexer) },
+                            onClick = {
+                                onIndexerSelected(indexer)
+                                indexerMenuExpanded = false
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 }
