@@ -210,6 +210,8 @@ internal fun PlayerProviderFilterRow(
         groups = streamsUiState.groups,
         selectedFilter = streamsUiState.selectedFilter,
         onFilterSelected = onFilterSelected,
+        selectedIndexer = streamsUiState.selectedIndexer,
+        onIndexerSelected = { },
         onRefresh = onRefresh,
         isRefreshing = streamsUiState.isAnyLoading || streamsUiState.groups.any { it.isLoading },
         modifier = modifier,
