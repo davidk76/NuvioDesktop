@@ -520,6 +520,8 @@ private fun MobileStreamsLayout(
                     groups = uiState.groups,
                     selectedFilter = uiState.selectedFilter,
                     onFilterSelected = { addonId -> StreamsRepository.selectFilter(addonId) },
+                    selectedIndexer = uiState.selectedIndexer,
+                    onIndexerSelected = { indexer -> StreamsRepository.selectIndexer(indexer) },
                     onRefresh = onRefresh,
                 )
                 StreamList(
